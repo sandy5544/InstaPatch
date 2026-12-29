@@ -1,0 +1,3 @@
+[libraries]
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version = "2.9.0" }
+smali = { module = "com.github.MorpheApp.smali:smali", version = "a68ae1212f" }
