@@ -1,0 +1,43 @@
+name: Music library audio
+on:
+  pull_request:
+    paths:
+      - 'music-library/**'
+      - '.github/workflows/music-library.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: music-library
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.9.4'
+      - name: Test resolver and playback, build the independent patch
+        run: gradle --no-daemon :extensions:libraryaudio:testReleaseUnitTest :patches:buildAndroid
+      - name: Check both DEX payloads
+        run: |
+          bundle=$(find patches/build/libs -name '*.mpp' -print -quit)
+          test -n "$bundle"
+          unzip -t "$bundle"
+          unzip -Z1 "$bundle" | grep -Fx 'classes.dex'
+          unzip -Z1 "$bundle" | grep -Fx 'extensions/libraryaudio.mpe'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: music-library-experimental
+          path: music-library/patches/build/libs/*.mpp
+          if-no-files-found: error
